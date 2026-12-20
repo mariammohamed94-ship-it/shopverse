@@ -1,0 +1,196 @@
+# Render Blueprint for ShopVerse: the API gateway + auth + 8 NestJS services as free web services.
+# BEFORE creating the Blueprint, create ONE environment group named "shopverse-shared" in the Render dashboard with:
+#   MONGO_URI, JWT_SECRET, INTERNAL_KEY, PROVIDER_WEBHOOK_SECRET, ORDER_WEBHOOK_SECRET, ADMIN_PASSWORD   (see DEPLOY.md)
+# Every service uses the same Atlas cluster but its OWN database (MONGO_DB). The frontend is deployed on Vercel (root directory: frontend).
+services:
+  - type: web
+    name: shopverse425-db0p-auth
+    runtime: node
+    plan: free
+    rootDir: auth-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: auth-service
+      - key: MONGO_DB
+        value: shopverse_auth
+      - key: ADMIN_EMAIL
+        value: admin@shopverse.com
+  - type: web
+    name: shopverse425-db0p-product
+    runtime: node
+    plan: free
+    rootDir: services/product-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: product-service
+      - key: MONGO_DB
+        value: shopverse_products
+      - key: INVENTORY_SERVICE_URL
+        value: https://shopverse425-db0p-inventory.onrender.com
+  - type: web
+    name: shopverse425-db0p-inventory
+    runtime: node
+    plan: free
+    rootDir: services/inventory-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: inventory-service
+      - key: MONGO_DB
+        value: shopverse_inventory
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://shopverse425-db0p-notification.onrender.com
+  - type: web
+    name: shopverse425-db0p-cart
+    runtime: node
+    plan: free
+    rootDir: services/cart-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: cart-service
+      - key: MONGO_DB
+        value: shopverse_cart
+      - key: PRODUCT_SERVICE_URL
+        value: https://shopverse425-db0p-product.onrender.com
+  - type: web
+    name: shopverse425-db0p-wishlist
+    runtime: node
+    plan: free
+    rootDir: services/wishlist-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: wishlist-service
+      - key: MONGO_DB
+        value: shopverse_wishlist
+      - key: PRODUCT_SERVICE_URL
+        value: https://shopverse425-db0p-product.onrender.com
+      - key: CART_SERVICE_URL
+        value: https://shopverse425-db0p-cart.onrender.com
+  - type: web
+    name: shopverse425-db0p-order
+    runtime: node
+    plan: free
+    rootDir: services/order-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: order-service
+      - key: MONGO_DB
+        value: shopverse_orders
+      - key: CART_SERVICE_URL
+        value: https://shopverse425-db0p-cart.onrender.com
+      - key: INVENTORY_SERVICE_URL
+        value: https://shopverse425-db0p-inventory.onrender.com
+      - key: PAYMENT_SERVICE_URL
+        value: https://shopverse425-db0p-payment.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://shopverse425-db0p-notification.onrender.com
+  - type: web
+    name: shopverse425-db0p-payment
+    runtime: node
+    plan: free
+    rootDir: services/payment-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: payment-service
+      - key: MONGO_DB
+        value: shopverse_payments
+      - key: ORDER_SERVICE_URL
+        value: https://shopverse425-db0p-order.onrender.com
+      - key: PAYMENT_PUBLIC_URL
+        value: https://shopverse425-db0p-payment.onrender.com
+  - type: web
+    name: shopverse425-db0p-notification
+    runtime: node
+    plan: free
+    rootDir: services/notification-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: notification-service
+      - key: MONGO_DB
+        value: shopverse_notifications
+  - type: web
+    name: shopverse425-db0p-shipping
+    runtime: node
+    plan: free
+    rootDir: services/shipping-service
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: node dist/main.js
+    envVars:
+      - fromGroup: shopverse-shared
+      - key: NODE_VERSION
+        value: "20"
+      - key: SERVICE_NAME
+        value: shipping-service
+      - key: MONGO_DB
+        value: shopverse_shipping
+      - key: ORDER_SERVICE_URL
+        value: https://shopverse425-db0p-order.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://shopverse425-db0p-notification.onrender.com
+  - type: web
+    name: shopverse425-db0p-gateway
+    runtime: node
+    plan: free
+    rootDir: gateway
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: AUTH_SERVICE_URL
+        value: https://shopverse425-db0p-auth.onrender.com
+      - key: PRODUCT_SERVICE_URL
+        value: https://shopverse425-db0p-product.onrender.com
+      - key: INVENTORY_SERVICE_URL
+        value: https://shopverse425-db0p-inventory.onrender.com
+      - key: CART_SERVICE_URL
+        value: https://shopverse425-db0p-cart.onrender.com
+      - key: WISHLIST_SERVICE_URL
+        value: https://shopverse425-db0p-wishlist.onrender.com
+      - key: ORDER_SERVICE_URL
+        value: https://shopverse425-db0p-order.onrender.com
+      - key: PAYMENT_SERVICE_URL
+        value: https://shopverse425-db0p-payment.onrender.com
+      - key: NOTIFICATION_SERVICE_URL
+        value: https://shopverse425-db0p-notification.onrender.com
+      - key: SHIPPING_SERVICE_URL
+        value: https://shopverse425-db0p-shipping.onrender.com

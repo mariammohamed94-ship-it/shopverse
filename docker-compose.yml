@@ -1,0 +1,150 @@
+services:
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+
+  auth-service:
+    build: ./auth-service
+    depends_on: [mongo]
+    ports: ["4000:4000"]
+    environment:
+      PORT: "4000"
+      SERVICE_NAME: auth-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_auth
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+
+  product-service:
+    build: ./services/product-service
+    depends_on: [mongo]
+    ports: ["4001:4001"]
+    environment:
+      PORT: "4001"
+      SERVICE_NAME: product-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_products
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      INVENTORY_SERVICE_URL: http://inventory-service:4002
+
+  inventory-service:
+    build: ./services/inventory-service
+    depends_on: [mongo]
+    ports: ["4002:4002"]
+    environment:
+      PORT: "4002"
+      SERVICE_NAME: inventory-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_inventory
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      NOTIFICATION_SERVICE_URL: http://notification-service:4007
+
+  cart-service:
+    build: ./services/cart-service
+    depends_on: [mongo]
+    ports: ["4003:4003"]
+    environment:
+      PORT: "4003"
+      SERVICE_NAME: cart-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_cart
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      PRODUCT_SERVICE_URL: http://product-service:4001
+
+  wishlist-service:
+    build: ./services/wishlist-service
+    depends_on: [mongo]
+    ports: ["4004:4004"]
+    environment:
+      PORT: "4004"
+      SERVICE_NAME: wishlist-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_wishlist
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      PRODUCT_SERVICE_URL: http://product-service:4001
+      CART_SERVICE_URL: http://cart-service:4003
+
+  order-service:
+    build: ./services/order-service
+    depends_on: [mongo]
+    ports: ["4005:4005"]
+    environment:
+      PORT: "4005"
+      SERVICE_NAME: order-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_orders
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      CART_SERVICE_URL: http://cart-service:4003
+      INVENTORY_SERVICE_URL: http://inventory-service:4002
+      PAYMENT_SERVICE_URL: http://payment-service:4006
+      NOTIFICATION_SERVICE_URL: http://notification-service:4007
+      ORDER_WEBHOOK_SECRET: order-webhook-secret
+
+  payment-service:
+    build: ./services/payment-service
+    depends_on: [mongo]
+    ports: ["4006:4006"]
+    environment:
+      PORT: "4006"
+      SERVICE_NAME: payment-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_payments
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      ORDER_SERVICE_URL: http://order-service:4005
+      PAYMENT_PUBLIC_URL: http://payment-service:4006
+      PROVIDER_WEBHOOK_SECRET: provider-webhook-secret
+      ORDER_WEBHOOK_SECRET: order-webhook-secret
+
+  notification-service:
+    build: ./services/notification-service
+    depends_on: [mongo]
+    ports: ["4007:4007"]
+    environment:
+      PORT: "4007"
+      SERVICE_NAME: notification-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_notifications
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+
+  shipping-service:
+    build: ./services/shipping-service
+    depends_on: [mongo]
+    ports: ["4008:4008"]
+    environment:
+      PORT: "4008"
+      SERVICE_NAME: shipping-service
+      MONGO_URI: mongodb://mongo:27017/shopverse_shipping
+      JWT_SECRET: dev-secret
+      INTERNAL_KEY: dev-internal-key
+      ORDER_SERVICE_URL: http://order-service:4005
+      NOTIFICATION_SERVICE_URL: http://notification-service:4007
+
+  api-gateway:
+    build: ./gateway
+    ports: ["3000:3000"]
+    depends_on: [auth-service]
+    environment:
+      PORT: "3000"
+      AUTH_SERVICE_URL: http://auth-service:4000
+      PRODUCT_SERVICE_URL: http://product-service:4001
+      INVENTORY_SERVICE_URL: http://inventory-service:4002
+      CART_SERVICE_URL: http://cart-service:4003
+      WISHLIST_SERVICE_URL: http://wishlist-service:4004
+      ORDER_SERVICE_URL: http://order-service:4005
+      PAYMENT_SERVICE_URL: http://payment-service:4006
+      NOTIFICATION_SERVICE_URL: http://notification-service:4007
+      SHIPPING_SERVICE_URL: http://shipping-service:4008
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3000/api
+        NEXT_PUBLIC_WS_URL: http://localhost:3000
+    environment:
+      SERVER_API_URL: http://api-gateway:3000/api
+    ports: ["3100:3100"]
+    depends_on: [api-gateway]
+
+volumes:
+  mongo-data:
